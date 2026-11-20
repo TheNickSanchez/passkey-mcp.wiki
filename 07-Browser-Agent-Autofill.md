@@ -1,4 +1,4 @@
-[Home](Home) › Security & Advanced › **Browser Agent Autofill**
+[Home](Home.md) › Security & Advanced › **Browser Agent Autofill**
 
 ---
 
@@ -121,4 +121,4 @@ Response returned to the LLM (zero credential values):
 
 ---
 
-[← Security & Biometrics](06-Security-and-Biometrics) · [Next: CLI Command Reference →](08-CLI-Command-Reference)
+[← Security & Biometrics](06-Security-and-Biometrics.md) · [Next: CLI Command Reference →](08-CLI-Command-Reference.md)

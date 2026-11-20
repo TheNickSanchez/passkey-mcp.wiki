@@ -1,4 +1,4 @@
-[Home](Home) › Reference › **Troubleshooting & FAQ**
+[Home](Home.md) › Reference › **Troubleshooting & FAQ**
 
 ---
 
@@ -108,8 +108,8 @@ passkey unwrap --restore-secrets
 
 Timestamped `0o600` backups created before every `init` and `unwrap` also live in:
 * **macOS:** `~/Library/Application Support/passkey/backups/`
-* **Linux:** `~/.local/share/passkey/backups/`
-* **Windows:** `%LOCALAPPDATA%\passkey\backups\`
+* **Linux:** `~/.config/passkey/backups/`
+* **Windows:** `%APPDATA%\passkey\backups\`
 
 ---
 
@@ -142,4 +142,4 @@ Long-running MCP client hosts (Claude Desktop, Cursor, VS Code) keep the old `pa
 
 ---
 
-[← MCP Tools & Prompts Reference](09-MCP-Tools-and-Prompts-Reference) · [Back to Home ↑](Home)
+[← MCP Tools & Prompts Reference](09-MCP-Tools-and-Prompts-Reference.md) · [Back to Home ↑](Home.md)

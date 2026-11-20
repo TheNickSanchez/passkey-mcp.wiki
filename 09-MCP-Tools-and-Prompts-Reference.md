@@ -1,4 +1,4 @@
-[Home](Home) › Reference › **MCP Tools & Prompts Reference**
+[Home](Home.md) › Reference › **MCP Tools & Prompts Reference**
 
 ---
 
@@ -63,4 +63,4 @@ AI clients that support MCP slash prompts (Claude Desktop, Claude Code, Cursor, 
 
 ---
 
-[← CLI Command Reference](08-CLI-Command-Reference) · [Next: Troubleshooting & FAQ →](10-Troubleshooting-and-FAQ)
+[← CLI Command Reference](08-CLI-Command-Reference.md) · [Next: Troubleshooting & FAQ →](10-Troubleshooting-and-FAQ.md)

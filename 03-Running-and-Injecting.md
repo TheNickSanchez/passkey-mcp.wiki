@@ -1,4 +1,4 @@
-[Home](Home) › Core Guides › **Running & Injecting**
+[Home](Home.md) › Core Guides › **Running & Injecting**
 
 ---
 
@@ -126,7 +126,7 @@ passkey plugin init gh
 
 # Add the generated shell wrapper functions once to ~/.zshrc or ~/.bashrc
 echo 'source "$HOME/Library/Application Support/passkey/plugins.sh"' >> ~/.zshrc
-# (On Linux: source "$HOME/.local/share/passkey/plugins.sh")
+# (On Linux: source "$HOME/.config/passkey/plugins.sh")
 ```
 
 Supported built-in CLI plugins (`passkey plugin list --json`):
@@ -159,4 +159,4 @@ passkey plugin run gh -- pr status
 
 ---
 
-[← Managing Secrets](02-Managing-Secrets) · [Next: Onboarding AI Agents →](04-AI-Agent-Onboarding)
+[← Managing Secrets](02-Managing-Secrets.md) · [Next: Onboarding AI Agents →](04-AI-Agent-Onboarding.md)
