@@ -17,8 +17,8 @@ How `passkey-mcp` layers OS keychain ACLs, native macOS Touch ID (`LAContext`), 
 | Secrets printed to `stdout`/`stderr` by crashes or debug logs | **Yes** | `SecretMasker` scrubs raw UTF-8 and JSON-escaped secret values (`len >= 4`) to `<concealed by passkey>` across pipe chunk boundaries. |
 | Secrets exposed in `ps` process `argv` or shell history | **Yes** | CLI never accepts secret values or `pk1:` share tokens on `argv`; interactive input uses masked TTY (`prompt_secret`) / `getpass`, and `passkey request` uses `osascript -` stdin + env attributes. |
 | Untrusted repo `.env.passkey` / `.passkey.toml` exfiltration | **Yes** | SHA-256 manifest digest verified against HMAC-signed `trusted_projects.json` (`__trust_hmac_key__` in keychain); requires Touch ID / human approval. |
-| Agent editing `leases.json`, `trusted_projects.json`, or `audit.log` | **Yes** | All three stores are authenticated with independent 256-bit HMAC-SHA256 keys stored in the OS keychain (`0o600` on disk). |
-| Local tampering of `entries.json` (`policy` downgrade to `allow`) | **Yes** | `entries.json` caches secret-free discovery metadata only; all secret-releasing paths (`run`, `exec`, `inject`, `mount`, `plugin run`, `browser-fill`) enforce the authoritative `policy` inside the OS Keychain payload and self-heal `entries.json`. |
+| Agent editing `leases.json`, `trusted_projects.json`, `policies.json`, or `audit.log` | **Yes** | All four stores are authenticated with independent 256-bit HMAC-SHA256 keys stored in the OS keychain (`0o600` on disk); `__policy_hmac_key__` additionally anchors the SHA-256 digest and record count of `policies.json` to block edit, rollback/replay, and file-deletion attacks. |
+| Local tampering of `entries.json` (`policy` downgrade to `allow`) | **Yes** | `entries.json` caches secret-free discovery metadata only; all secret-releasing paths (`run`, `exec`, `inject`, `mount`, `plugin run`, `browser-fill`) enforce the authoritative `policy` from HMAC-anchored `policies.json` + the OS Keychain payload and self-heal `entries.json`. |
 | Same-UID malware / root compromise on an unlocked machine | **No (OS boundary)** | Same-UID processes can inspect child `/proc/<pid>/environ` or call `keyring` under the same Python binary ACL on macOS. Use `policy = prompt` / `session` for defense-in-depth. |
 
 ### Platform Keychain & Auth Reality
@@ -31,17 +31,26 @@ How `passkey-mcp` layers OS keychain ACLs, native macOS Touch ID (`LAContext`), 
 
 ## 2. Per-Entry Access Policies (`allow` vs. `session` vs. `prompt`)
 
-Configure per-entry biometric gating with `passkey policy <entry> [allow|session|prompt]`:
+Configure your global default for newly created entries (`passkey new`, `passkey request`, and net-new `passkey upload` entries) with `passkey config default-policy`, set per-entry policies with `passkey policy <entry> <mode>`, or bulk-switch your entire keychain with `passkey policy --all`:
 
 ```bash
-# Default: headless access (ideal for background MCP servers and low-risk dev keys)
-passkey policy resend allow
+# Set global default policy for newly created entries ('session' on macOS Touch ID, 'allow' headless)
+passkey config default-policy session
 
 # Recommended for agentic coding: 1 Touch ID prompt per AI agent / terminal session
 passkey policy stripe_dev session
 
+# Headless access (default for background MCP servers wrapped by 'passkey init')
+passkey policy resend allow
+
 # Maximum lock-down: Touch ID prompt on EVERY access unless an explicit lease is granted
 passkey policy aws_prod prompt
+
+# Bulk-switch all CLI/agent entries to Session Touch ID while skipping MCP servers
+passkey policy --all session --exclude-mcp --yes
+
+# Bulk-switch all entries to zero-prompt YOLO mode (and back anytime)
+passkey policy --all allow --yes --json
 
 # Inspect current policy and active lease status
 passkey policy stripe_dev --json
@@ -49,9 +58,9 @@ passkey policy stripe_dev --json
 
 | Policy | Headless MCP Startup? | Touch ID Behavior | Best For |
 | :--- | :---: | :--- | :--- |
-| **`allow`** *(default)* | Yes | Never prompts `LAContext` | Everyday dev API keys & background MCP servers |
-| **`session`** | Prompts once | Prompts `"Passkey: unlock '<entry>' for <agent> (10m session)"` on first use, then caches for the calling session | Cloud/staging keys used across multi-turn AI coding sessions |
-| **`prompt`** | Requires lease | Prompts Touch ID on **every single invocation** unless a manual `passkey lease grant` is active | Production databases, billing, or root cloud credentials |
+| **`session`** *(macOS Touch ID default)* | Prompts once | Prompts `"Passkey: unlock '<entry>' for <agent> (10m session)"` on first use, then caches for the calling session | Cloud/staging/CLI keys (`stripe`, `aws`, `jamf`, `gh`) across multi-turn AI coding sessions |
+| **`allow`** *(MCP & Windows/Linux default)* | Yes | Never prompts `LAContext` | Background stdio MCP servers (`passkey init`) & fastest YOLO local dev |
+| **`prompt`** *(Strict Step-Up)* | Requires lease | Prompts Touch ID on **every single invocation** unless a manual `passkey lease grant` is active | Production databases, billing, or root cloud credentials |
 
 ### How `policy = session` Prevents PID-Reuse & Cross-Terminal Hijacking
 
@@ -65,6 +74,12 @@ Customize the session lease duration (default `600` seconds / `10m`, max `7d`):
 ```bash
 passkey config agent-session-lease-ttl 30m
 ```
+
+### `O(1)` Zero-Secret-Touch Policy Store (`policies.json` + `__policy_hmac_key__`)
+
+Updating policies via `passkey policy <entry> <mode>` or `passkey policy --all <mode> [--exclude-mcp]` never reads or rewrites individual user secret Keychain items (avoiding per-item macOS `securityd` password popups across Python upgrades):
+* Authoritative policy overrides live in `<data_dir>/policies.json` (`0o600`, atomic temp + `os.replace`) signed with `HMAC-SHA256` and anchored by a single `~165`-byte Keychain root item (`__policy_hmac_key__`) recording `{"v": "pk_policy_v1", "k": ..., "digest": ..., "count": ...}`.
+* Every secret-releasing path (`authorize_entry_access`) and `passkey doctor --deep` (`policy_integrity`) verifies both the HMAC signature and the Keychain-anchored SHA-256 digest + count, blocking direct file edits, replay/rollback of older `policies.json` snapshots, and `rm policies.json` deletion attacks.
 
 ---
 
